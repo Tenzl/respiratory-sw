@@ -5,7 +5,6 @@ Dash web app kiểm tra chất lượng phép đo hô hấp ký theo tiêu chu�
 ## Cài đặt & chạy
 
 ```bash
-cd "d:\University\01 - Thesis\spirometry\now"
 python -m pip install dash plotly pandas numpy
 python app_dash.py
 ```
@@ -31,12 +30,35 @@ Mở trình duyệt và truy cập địa chỉ trên.
 ## Cấu trúc thư mục
 
 ```
-spirometry/
-├── now/
-│   ├── app_dash.py          # Ứng dụng Dash (UI + callbacks)
-│   └── spirometry_qc.py     # Logic QC, tính toán metrics, phân loại trial
+respiratory-sw/
+├── app_dash.py                 # Entry point: tạo app Dash và chạy server
+├── spirometry_qc/              # Logic QC (không phụ thuộc Dash)
+│   ├── __init__.py             # API công khai: run_all_patients, run_quality_control, Config
+│   ├── __main__.py             # CLI: python -m spirometry_qc <file>
+│   ├── config.py               # Ngưỡng ATS/ERS 2019, dung sai lặp lại theo tuổi
+│   ├── parser.py               # Đọc dữ liệu thô (header bệnh nhân + group x@y)
+│   ├── signal_processing.py    # Làm sạch, Savitzky-Golay, nội suy
+│   ├── metrics.py              # FEV1, FVC, PEF, FET, BEV, plateau
+│   ├── checks.py               # Các tiêu chí chấp nhận (Bảng 7)
+│   ├── grading.py              # Acceptable/usable + phân độ A–F (Bảng 10)
+│   └── pipeline.py             # Chạy QC cho từng phiên / nhiều bệnh nhân
+├── dashboard/                  # Giao diện Dash
+│   ├── __init__.py             # create_app()
+│   ├── theme.py                # Design tokens (màu, font)
+│   ├── layout.py               # Bố cục trang
+│   ├── figures.py              # Biểu đồ Flow-Volume / Volume-Time
+│   ├── components.py           # Summary, danh sách lỗi, chẩn đoán, bảng metrics
+│   ├── selection.py            # Helper chọn trial / khoá lỗi
+│   └── callbacks.py            # Callbacks Dash
+├── sample_data/                # Dữ liệu mẫu tổng hợp + script sinh dữ liệu
 ├── QUY_TAC_QC_ATS_ERS_2019.md  # Tài liệu quy tắc QC
-└── README.md                # File này
+└── README.md
+```
+
+Chạy QC không cần giao diện:
+
+```bash
+python -m spirometry_qc sample_data/all_patients.txt
 ```
 
 ## Ghi chú kỹ thuật
