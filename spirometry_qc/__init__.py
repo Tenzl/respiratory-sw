@@ -27,7 +27,7 @@ Cấu trúc package:
     signal_processing  làm sạch, Savitzky-Golay, nội suy
     metrics            FEV1, FVC, PEF, FET, BEV, plateau...
     checks             các tiêu chí chấp nhận (Bảng 7)
-    grading            acceptable/usable + phân độ (Bảng 10)
+    grading            acceptable/usable + sphân độ (Bảng 10)
     pipeline           run_quality_control / run_all_patients
 """
 

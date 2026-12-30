@@ -28,15 +28,21 @@ def main() -> int:
         p = r["patient"]
         print(f"\n=== Bệnh nhân {i}: {p.get('id')} | tuổi {p.get('age')} | "
               f"{p.get('sex')} | {len(r['trials'])} lần đo ===")
-        print(f"  Trạng thái: {r['session_status']}")
-        for key, name in (("fev1", "FEV1"), ("fvc", "FVC ")):
-            g = r["grades"][key]
-            print(f"  {name} grade: {g['grade']} "
-                  f"(acceptable={g['acceptable_count']}, "
-                  f"usable={g['usable_count']}, "
-                  f"diff={g['best_diff']})")
-        print(f"  Báo cáo: FEV1={r['report_values']['fev1']} L, FVC={r['report_values']['fvc']} L")
-        print(f"  Khuyến nghị: {r['recommendation']}")
+        phases = r.get("phases") or {None: r}
+        for phase, result in phases.items():
+            if phase:
+                print(f"  {'Trước thuốc' if phase == 'pre' else 'Sau thuốc'}")
+            print(f"  Trạng thái: {result['session_status']}")
+            for key, name in (("fev1", "FEV1"), ("fvc", "FVC ")):
+                g = result["grades"][key]
+                print(f"  {name} grade: {g['grade']} "
+                      f"(acceptable={g['acceptable_count']}, "
+                      f"usable={g['usable_count']}, "
+                      f"diff={g['best_diff']})")
+            rv = result["report_values"]
+            print(f"  Báo cáo: FEV1={rv['fev1']} L, FVC={rv['fvc']} L, "
+                  f"FEV1/FVC={rv.get('fev1_fvc')}, PEF={rv.get('pef')} L/s")
+            print(f"  Khuyến nghị: {result['recommendation']}")
         for t in r["trials"]:
             errs = "; ".join(e["label"] for e in t["errors"]) or "không lỗi nặng"
             print(f"    - Trial {t['trial_index'] + 1}: "

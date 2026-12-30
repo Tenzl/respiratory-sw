@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import math
 import random
+import sys
 from pathlib import Path
 
 DT = 0.02          # 50 Hz
@@ -184,9 +185,44 @@ def build_patients(rng):
     ]
 
 
+def _simulated_loop(fv, peak):
+    end = fv[-1][0]
+    return fv + [
+        (end * (1 - i / 40), -peak * math.sin(math.pi * i / 40))
+        for i in range(41)
+    ]
+
+
+def _simulated_svc(value):
+    return [(i / 20, value * (1 - math.cos(math.pi * min(i / 100, 1))) / 2)
+            for i in range(121)]
+
+
+def write_simulated_samples(out_dir):
+    rng = random.Random(2021)
+    for name, header, pattern, fvc, svc, inspiratory_peak, post_gain in (
+        ("normal", (45, 172, "SIM001", "Male"), "normal", 4.75, 4.82, 6.0, 0.04),
+        ("obstruction", (64, 158, "SIM002", "Female"), "obstructive", 2.45, 2.95, 4.0, 0.07),
+        ("low_inspiratory_flow", (41, 169, "SIM003", "Male"), "normal", 4.60, 4.69, 0.50, 0.03),
+    ):
+        trials = []
+        for gain in (0, post_gain):
+            for offset in (0.0, 0.04, 0.08):
+                fv, vt = simulate_trial(fvc + gain - offset, pattern, 12, rng=rng, noise=0.0)
+                trials.append((_simulated_loop(fv, inspiratory_peak), vt))
+        lines = [encode_patient(header, trials)]
+        for phase, gain in (("Pre", 0), ("Post", post_gain)):
+            for offset in (0.0, 0.05, 0.10):
+                lines.append(f"SVC,{phase},{encode_group(_simulated_svc(svc + gain - offset))}")
+        (out_dir / f"simulated_{name}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def main():
     rng = random.Random(2019)
     out_dir = Path(__file__).resolve().parent
+    if sys.argv[1:] == ["--simulated"]:
+        write_simulated_samples(out_dir)
+        return
     blocks = []
     for name, header, trials in build_patients(rng):
         text = encode_patient(header, trials)

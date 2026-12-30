@@ -37,8 +37,11 @@ def classify_trial(metrics, config: Config):
             continue
         all_checks.append({
             "criterion": r.get("criterion", r.get("label", "")),
+            "criterion_key": r.get("criterion_key", r.get("criterion", r.get("label", ""))),
             "pass": bool(r.get("pass")),
             "reason": r.get("reason", ""),
+            "reason_key": r.get("reason_key"),
+            "reason_params": r.get("reason_params", {}),
             "severity": r.get("severity", "ok"),
         })
         if r.get("pass") is True:
@@ -60,7 +63,7 @@ def classify_trial(metrics, config: Config):
 
     return {
         "trial_index": metrics.get("_index"),
-        "display_name": metrics.get("_display_name", f"Trial {metrics.get('_index', 0) + 1}"),
+        "display_name": metrics.get("_display_name", f"Lần {metrics.get('_index', 0) + 1}"),
         "phase": metrics.get("_phase", "pre"),
         "metrics": {k: v for k, v in metrics.items() if not k.startswith("_")},
         "flow_volume": metrics["_fv"],
@@ -76,7 +79,7 @@ def classify_trial(metrics, config: Config):
 
 def _public_issue(issue: dict) -> dict:
     """Chỉ giữ các trường UI cần (bỏ cờ nội bộ affects_* / usable_false)."""
-    return {k: issue[k] for k in ("label", "reason", "severity", "chart", "region")}
+    return {k: issue.get(k) for k in ("label", "reason", "reason_key", "reason_params", "severity", "chart", "region")}
 
 
 def calculate_grade(trial_reports, measure: str, age: Optional[float]):
@@ -126,11 +129,19 @@ def classify_session(grades, config: Config):
 
     if fev1_pass and fvc_pass:
         status = "PASS"
-        rec = "Hô hấp đồ đạt chuẩn. Có thể chuyển sang diễn giải (GLI)."
+        rec = "Có thể diễn giải theo GLI."
+        rec_key = "rec_pass"
     elif grades["fev1"]["grade"] in any_usable and grades["fvc"]["grade"] in any_usable:
         status = "USABLE_WITH_CAUTION"
-        rec = "Một số chỉ số có thể dùng thận trọng. Kiểm tra FEV1/FVC usable trước khi diễn giải."
+        rec = "Một số chỉ số có thể dùng thận trọng. Trước khi diễn giải, kiểm tra FEV1 và FVC nào dùng được."
+        rec_key = "rec_caution"
     else:
         status = "NEED_REPEAT"
-        rec = "Chưa đạt chuẩn. Cần đo lại hoặc kiểm tra lỗi kỹ thuật."
-    return {"session_status": status, "recommendation": rec}
+        rec = "Phiên đo chưa đạt chuẩn. Cần đo lại hoặc kiểm tra lỗi kỹ thuật."
+        rec_key = "rec_repeat"
+    return {
+        "session_status": status,
+        "recommendation": rec,
+        "recommendation_key": rec_key,
+        "recommendation_params": {},
+    }
